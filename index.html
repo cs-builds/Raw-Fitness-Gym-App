@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Raw Fitness</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+        input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0; width: 100%; height: 100%; position: absolute; top: 0; left: 0; cursor: pointer; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideIn { from { transform: translateX(20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .animate-fade-in { animation: fadeIn 0.5s ease-out forwards; }
+        .animate-slide-in { animation: slideIn 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="bg-zinc-950 text-white min-h-screen selection:bg-lime-400 selection:text-black overflow-hidden">
+
+    <div id="loading-screen" class="fixed inset-0 z-50 bg-black flex items-center justify-center">
+        <div class="text-lime-400 font-bold animate-pulse">LOADING RAW FITNESS...</div>
+    </div>
+
+    <div id="auth-view" class="hidden min-h-screen flex flex-col justify-center px-6 relative overflow-hidden">
+        <div class="absolute -top-20 -right-20 w-64 h-64 bg-lime-400 rounded-full blur-[100px] opacity-20"></div>
+        <div class="z-10 relative">
+            <div class="mb-10 text-center">
+                <h1 class="text-5xl font-black italic tracking-tighter text-lime-400 mb-2">RAW</h1>
+                <h2 class="text-3xl font-bold text-white tracking-widest">FITNESS</h2>
+                <p class="text-zinc-400 mt-4 text-sm tracking-widest uppercase">Richmond Town, Bengaluru</p>
+            </div>
+            <div class="bg-zinc-900/80 backdrop-blur-md border border-zinc-700 rounded-2xl p-5">
+                <h3 class="text-xl font-bold text-white mb-6">Member Access</h3>
+                <div class="mb-4">
+                    <label class="block text-xs font-bold uppercase tracking-wider mb-2 text-zinc-400">Full Name</label>
+                    <input type="text" id="auth-name" placeholder="Your Name" class="w-full bg-zinc-900 border border-zinc-800 text-zinc-100 rounded-xl px-4 py-3 focus:outline-none focus:border-lime-400 focus:ring-1 focus:ring-lime-400 transition-all">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-xs font-bold uppercase tracking-wider mb-2 text-zinc-400">Phone Number</label>
+                    <input type="tel" id="auth-phone" placeholder="Your Phone" class="w-full bg-zinc-900 border border-zinc-800 text-zinc-100 rounded-xl px-4 py-3 focus:outline-none focus:border-lime-400 focus:ring-1 focus:ring-lime-400 transition-all">
+                </div>
+                <button onclick="handleLogin()" class="w-full font-bold py-3 px-6 rounded-xl bg-lime-400 text-black hover:brightness-110 shadow-[0_0_15px_rgba(163,230,53,0.4)] transition-all active:scale-95">Enter Gym</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="app-view" class="hidden max-w-md mx-auto min-h-screen bg-black relative shadow-2xl overflow-hidden flex flex-col">
+        
+        <div id="content-area" class="flex-1 overflow-y-auto no-scrollbar scroll-smooth pb-28 pt-6 px-5">
+            
+            <div id="tab-home" class="animate-fade-in">
+                <header class="flex justify-between items-center mb-8">
+                    <div>
+                        <h1 class="text-3xl font-black italic text-white uppercase">HI, <span id="user-name-display">MEMBER</span></h1>
+                        <p class="text-lime-400 font-medium">Ready to sweat?</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center">
+                        <i data-lucide="user" class="text-zinc-400"></i>
+                    </div>
+                </header>
+
+                <div class="relative w-full h-52 rounded-3xl overflow-hidden mb-8 shadow-2xl">
+                    <img src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&q=80&w=1000" alt="Gym" class="w-full h-full object-cover opacity-60">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent p-6 flex flex-col justify-end">
+                        <span class="bg-lime-400 text-black text-[10px] font-black tracking-widest px-2 py-1 rounded w-fit mb-2">POPULAR</span>
+                        <h3 class="text-2xl font-bold text-white mb-1">Summer Shred</h3>
+                        <button onclick="switchTab('plans')" class="w-fit font-bold py-2 px-4 rounded-xl bg-lime-400 text-black text-xs mt-2">Join Now</button>
+                    </div>
+                </div>
+
+                <div class="mb-6 flex justify-between items-end">
+                    <div>
+                        <h2 class="text-2xl font-black italic uppercase tracking-tighter text-white">Today's Classes</h2>
+                        <p class="text-sm text-zinc-400">Don't miss out</p>
+                    </div>
+                    <div class="h-1 w-12 bg-lime-400 rounded-full"></div>
+                </div>
+
+                <div id="home-classes-list" class="space-y-3"></div>
+            </div>
+
+            <div id="tab-book" class="hidden animate-slide-in">
+                <div class="mb-6 flex justify-between items-end">
+                    <div>
+                        <h2 class="text-2xl font-black italic uppercase tracking-tighter text-white">Book Session</h2>
+                        <p id="selected-date-display" class="text-sm text-zinc-400">Today</p>
+                    </div>
+                    <div class="relative">
+                        <button class="p-3 bg-zinc-800 rounded-xl border border-zinc-700 hover:border-lime-400 transition-colors">
+                            <i data-lucide="calendar" class="text-lime-400 w-5 h-5"></i>
+                        </button>
+                        <input type="date" id="native-date-picker" onchange="handleDatePick(this.value)">
+                    </div>
+                </div>
+
+                <div id="date-strip" class="flex gap-3 overflow-x-auto pb-6 no-scrollbar snap-x snap-mandatory -mx-5 px-5 mb-4"></div>
+
+                <div id="booking-classes-list" class="space-y-4"></div>
+            </div>
+
+            <div id="tab-info" class="hidden animate-slide-in">
+                <div class="mb-6 flex justify-between items-end">
+                    <div>
+                        <h2 class="text-2xl font-black italic uppercase tracking-tighter text-white">Gym Info</h2>
+                        <p class="text-sm text-zinc-400">Reach us</p>
+                    </div>
+                    <div class="h-1 w-12 bg-lime-400 rounded-full"></div>
+                </div>
+                
+                <div class="relative h-48 w-full rounded-2xl overflow-hidden mb-6 shadow-lg border border-zinc-800">
+                    <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3888.086389659055!2d77.60473331482186!3d12.966311990859397!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bae15d5c5b5b5b5%3A0x5b5b5b5b5b5b5b5b!2sRaw%20Fitness!5e0!3m2!1sen!2sin!4v1620000000000!5m2!1sen!2sin" width="100%" height="100%" style="border:0; filter: invert(90%) hue-rotate(180deg);" loading="lazy"></iframe>
+                </div>
+
+                <div class="bg-zinc-900 rounded-2xl p-5 border border-zinc-800 mb-6">
+                    <h3 class="text-lg font-bold text-white mb-4">RAW FITNESS</h3>
+                    <div class="flex items-start gap-3 mb-4">
+                        <i data-lucide="map-pin" class="text-lime-400 shrink-0 w-5 h-5 mt-1"></i>
+                        <p class="text-zinc-400 text-sm">1st Floor, 18/1, Alexandria St, above Royal Mart, Richmond Town, Bengaluru</p>
+                    </div>
+                    <div class="flex items-center gap-3 mb-6">
+                        <i data-lucide="phone" class="text-lime-400 shrink-0 w-5 h-5"></i>
+                        <p class="text-white font-bold">097395 40008</p>
+                    </div>
+                    <button onclick="window.open('https://wa.me/919916519128?text=Hi%20Raw%20Fitness,%20I%20have%20a%20query.')" class="w-full font-bold py-3 px-6 rounded-xl bg-[#25D366] text-white hover:brightness-110 shadow-[0_0_15px_rgba(37,211,102,0.4)] flex items-center justify-center gap-2">
+                        <i data-lucide="message-circle" class="w-5 h-5"></i> Chat on WhatsApp
+                    </button>
+                </div>
+            </div>
+
+            <div id="tab-profile" class="hidden animate-slide-in">
+                <div class="text-center mb-8 mt-4">
+                    <div class="w-24 h-24 rounded-full bg-zinc-800 border-2 border-lime-400 mx-auto flex items-center justify-center text-4xl font-bold text-zinc-500 mb-4" id="profile-initial">U</div>
+                    <h2 class="text-2xl font-bold text-white" id="profile-name">User</h2>
+                    <p class="text-zinc-500 text-sm" id="profile-id">Member ID: #...</p>
+                </div>
+
+                <div class="mb-6 flex justify-between items-end">
+                    <div>
+                        <h2 class="text-2xl font-black italic uppercase tracking-tighter text-white">My Bookings</h2>
+                    </div>
+                    <div class="h-1 w-12 bg-lime-400 rounded-full"></div>
+                </div>
+
+                <div id="bookings-list" class="space-y-3 mb-8"></div>
+
+                <button onclick="handleLogout()" class="w-full font-bold py-3 px-6 rounded-xl bg-zinc-800 text-red-400 hover:bg-zinc-700 flex items-center justify-start gap-2">
+                    <i data-lucide="log-out" class="w-5 h-5"></i> Sign Out
+                </button>
+            </div>
+
+        </div>
+
+        <div class="fixed bottom-0 left-0 w-full bg-zinc-950/95 backdrop-blur-md border-t border-zinc-800 pb-safe z-40">
+            <div class="max-w-md mx-auto h-20 flex justify-around px-2 items-center">
+                <button onclick="switchTab('home')" class="nav-btn flex flex-col items-center justify-center w-full h-full space-y-1 text-lime-400 transition-all duration-300" id="nav-home">
+                    <i data-lucide="dumbbell" class="w-6 h-6"></i>
+                    <span class="text-[10px] font-medium">Home</span>
+                </button>
+                <button onclick="switchTab('book')" class="nav-btn flex flex-col items-center justify-center w-full h-full space-y-1 text-zinc-600 transition-all duration-300" id="nav-book">
+                    <i data-lucide="calendar" class="w-6 h-6"></i>
+                    <span class="text-[10px] font-medium">Book</span>
+                </button>
+                <button onclick="alert('Plans coming soon!')" class="nav-btn flex flex-col items-center justify-center w-full h-full space-y-1 text-zinc-600 transition-all duration-300" id="nav-plans">
+                    <i data-lucide="credit-card" class="w-6 h-6"></i>
+                    <span class="text-[10px] font-medium">Plans</span>
+                </button>
+                <button onclick="switchTab('info')" class="nav-btn flex flex-col items-center justify-center w-full h-full space-y-1 text-zinc-600 transition-all duration-300" id="nav-info">
+                    <i data-lucide="map-pin" class="w-6 h-6"></i>
+                    <span class="text-[10px] font-medium">Info</span>
+                </button>
+                <button onclick="switchTab('profile')" class="nav-btn flex flex-col items-center justify-center w-full h-full space-y-1 text-zinc-600 transition-all duration-300" id="nav-profile">
+                    <i data-lucide="user" class="w-6 h-6"></i>
+                    <span class="text-[10px] font-medium">Profile</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="booking-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200">
+        <div class="bg-zinc-900 w-full max-w-sm rounded-3xl p-6 border border-zinc-800 shadow-2xl relative transform transition-all scale-95" id="modal-content">
+            <button onclick="closeModal()" class="absolute top-4 right-4 text-zinc-500 hover:text-white"><i data-lucide="x" class="w-6 h-6"></i></button>
+            <h3 class="text-xl font-black italic text-white uppercase mb-1">Confirm Booking</h3>
+            <p class="text-zinc-400 text-sm mb-6">Review your session details</p>
+            <div class="space-y-4 mb-6">
+                <div class="bg-zinc-950 p-4 rounded-xl border border-zinc-800">
+                    <div class="flex justify-between mb-2">
+                        <span class="text-zinc-500 text-xs uppercase font-bold">Class</span>
+                        <span id="modal-class-name" class="text-white font-bold text-sm">...</span>
+                    </div>
+                    <div class="flex justify-between mb-2">
+                        <span class="text-zinc-500 text-xs uppercase font-bold">Date</span>
+                        <span id="modal-date" class="text-lime-400 font-bold text-sm">...</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-zinc-500 text-xs uppercase font-bold">Time</span>
+                        <span id="modal-time" class="text-white font-bold text-sm">...</span>
+                    </div>
+                </div>
+                <div>
+                    <label class="text-zinc-500 text-xs uppercase font-bold mb-1 block">Booking for</label>
+                    <p id="modal-user-name" class="text-white font-bold text-lg">...</p>
+                    <p class="text-zinc-500 text-xs">Ph: +91 99165 19128 (Gym)</p>
+                </div>
+            </div>
+            <button onclick="confirmBooking()" class="w-full font-bold py-3 px-6 rounded-xl bg-[#25D366] text-white hover:brightness-110 shadow-[0_0_15px_rgba(37,211,102,0.4)] flex items-center justify-center gap-2">
+                <i data-lucide="message-circle" class="w-5 h-5"></i> Confirm on WhatsApp
+            </button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, query, onSnapshot, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = JSON.parse(localStorage.getItem('firebaseConfig') || `{"apiKey":"","authDomain":"","projectId":"","storageBucket":"","messagingSenderId":"","appId":""}`);
+        
+        let app, auth, db, appId;
+
+        try {
+            if (typeof __firebase_config !== 'undefined') {
+                const config = JSON.parse(__firebase_config);
+                app = initializeApp(config);
+                appId = typeof __app_id !== 'undefined' ? __app_id : 'raw-fitness-html-v1';
+            } else {
+               // Fallback mock for direct HTML open without environment
+               appId = 'raw-mock';
+            }
+            auth = getAuth(app);
+            db = getFirestore(app);
+        } catch (e) {
+            console.warn("Firebase not init in this environment, UI will work in demo mode");
+        }
+
+        let currentUser = null;
+        let selectedDate = new Date();
+        let selectedClassData = null;
+
+        const CLASSES = [
+            { id: 1, name: 'Morning Grind', time: '06:00 AM', type: 'CrossFit', slots: 15 },
+            { id: 2, name: 'General Floor', time: '07:30 AM', type: 'Gym', slots: 40 },
+            { id: 3, name: 'Zumba Power', time: '06:00 PM', type: 'Cardio', slots: 20 },
+            { id: 4, name: 'Evening Lift', time: '07:30 PM', type: 'Strength', slots: 30 },
+        ];
+
+        window.handleLogin = async () => {
+            const name = document.getElementById('auth-name').value;
+            const phone = document.getElementById('auth-phone').value;
+            if(!name) return alert("Enter Name");
+            if(phone.length < 10) return alert("Enter valid phone");
+
+            try {
+                if(auth) {
+                    await signInAnonymously(auth);
+                    if(auth.currentUser) {
+                        await updateProfile(auth.currentUser, { displayName: name });
+                    }
+                } else {
+                    localStorage.setItem('mockUser', JSON.stringify({ displayName: name, uid: '123' }));
+                    location.reload();
+                }
+            } catch(e) { console.error(e); }
+        };
+
+        window.handleLogout = async () => {
+            if(auth) await signOut(auth);
+            else {
+                localStorage.removeItem('mockUser');
+                location.reload();
+            }
+        };
+
+        window.switchTab = (tab) => {
+            ['home','book','info','profile'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`nav-${t}`);
+                if(btn) {
+                    btn.classList.remove('text-lime-400', 'scale-110');
+                    btn.classList.add('text-zinc-600');
+                    const icon = btn.querySelector('i');
+                }
+            });
+            document.getElementById(`tab-${tab}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`nav-${tab}`);
+            if(activeBtn) {
+                activeBtn.classList.remove('text-zinc-600');
+                activeBtn.classList.add('text-lime-400', 'scale-110');
+            }
+            if(tab === 'book') renderDateStrip();
+        };
+
+        window.handleDatePick = (val) => {
+            if(!val) return;
+            selectedDate = new Date(val);
+            renderDateStrip();
+        };
+
+        window.openModal = (clsId) => {
+            selectedClassData = CLASSES.find(c => c.id === clsId);
+            const modal = document.getElementById('booking-modal');
+            const content = document.getElementById('modal-content');
+            
+            document.getElementById('modal-class-name').innerText = selectedClassData.name;
+            document.getElementById('modal-date').innerText = selectedDate.toDateString();
+            document.getElementById('modal-time').innerText = selectedClassData.time;
+            document.getElementById('modal-user-name').innerText = currentUser?.displayName || 'Guest';
+
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                content.classList.remove('scale-95');
+                content.classList.add('scale-100');
+            }, 10);
+        };
+
+        window.closeModal = () => {
+            const modal = document.getElementById('booking-modal');
+            const content = document.getElementById('modal-content');
+            modal.classList.add('opacity-0');
+            content.classList.remove('scale-100');
+            content.classList.add('scale-95');
+            setTimeout(() => modal.classList.add('hidden'), 200);
+        };
+
+        window.confirmBooking = async () => {
+            if(auth && currentUser && db) {
+                try {
+                    await addDoc(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'bookings'), {
+                        className: selectedClassData.name,
+                        time: selectedClassData.time,
+                        date: selectedDate.toDateString(),
+                        status: 'pending_whatsapp',
+                        createdAt: serverTimestamp()
+                    });
+                } catch(e) {}
+            }
+            const msg = `Hi Raw Fitness,\nI would like to book a slot.\n\n*Name:* ${currentUser?.displayName}\n*Class:* ${selectedClassData.name}\n*Date:* ${selectedDate.toDateString()}\n*Time:* ${selectedClassData.time}\n\nPlease confirm my slot.`;
+            window.open(`https://wa.me/919916519128?text=${encodeURIComponent(msg)}`, '_blank');
+            closeModal();
+        };
+
+        function renderClasses(containerId) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            CLASSES.forEach(cls => {
+                const isCrossFit = cls.type === 'CrossFit';
+                const isGym = cls.type === 'Gym';
+                const color = isCrossFit ? 'bg-orange-500' : (isGym ? 'bg-blue-500' : 'bg-pink-500');
+                
+                const html = `
+                <div class="bg-zinc-900 rounded-xl border border-zinc-800 p-4 relative overflow-hidden flex justify-between items-center group active:scale-[0.98] transition-transform">
+                    <div class="absolute top-0 left-0 w-1.5 h-full ${color}"></div>
+                    <div class="pl-4 flex items-center gap-4">
+                        <div class="bg-zinc-800 p-3 rounded-lg text-center min-w-[60px]">
+                            <span class="block font-bold text-white">${cls.time.split(' ')[0]}</span>
+                            <span class="block text-[10px] text-zinc-400 uppercase">${cls.time.split(' ')[1]}</span>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-white text-lg">${cls.name}</h4>
+                            <p class="text-xs text-zinc-400 flex items-center gap-1 mt-1">
+                                <i data-lucide="clock" class="w-3 h-3"></i> ${cls.time} • ${cls.slots} spots
+                            </p>
+                        </div>
+                    </div>
+                    <button onclick="openModal(${cls.id})" class="w-10 h-10 rounded-full bg-lime-400 flex items-center justify-center shadow-[0_0_10px_rgba(163,230,53,0.3)]">
+                        <i data-lucide="plus" class="w-5 h-5 text-black"></i>
+                    </button>
+                </div>`;
+                container.insertAdjacentHTML('beforeend', html);
+            });
+            lucide.createIcons();
+        }
+
+        function renderDateStrip() {
+            const container = document.getElementById('date-strip');
+            if(!container) return;
+            container.innerHTML = '';
+            document.getElementById('selected-date-display').innerText = selectedDate.toDateString();
+
+            for(let i=0; i<14; i++) {
+                const d = new Date();
+                d.setDate(d.getDate() + i);
+                const isSelected = d.toDateString() === selectedDate.toDateString();
+                const btnClass = isSelected 
+                    ? "bg-lime-400 border-lime-400 shadow-[0_0_15px_rgba(163,230,53,0.3)] scale-105" 
+                    : "bg-zinc-900 border-zinc-800 opacity-60";
+                const textClass = isSelected ? "text-black" : "text-white";
+                const subTextClass = isSelected ? "text-black" : "text-zinc-500";
+                
+                const btn = document.createElement('button');
+                btn.className = `snap-center shrink-0 min-w-[70px] p-3 rounded-2xl border transition-all duration-300 ${btnClass}`;
+                btn.onclick = () => { selectedDate = d; renderDateStrip(); };
+                btn.innerHTML = `
+                    <span class="block text-[10px] uppercase font-bold mb-1 ${subTextClass}">${i===0 ? 'Today' : d.toLocaleDateString('en-US',{weekday:'short'})}</span>
+                    <span class="block text-xl font-black ${textClass}">${d.getDate()}</span>
+                `;
+                container.appendChild(btn);
+            }
+        }
+
+        function initApp(user) {
+            currentUser = user;
+            document.getElementById('loading-screen').classList.add('hidden');
+            document.getElementById('auth-view').classList.add('hidden');
+            document.getElementById('app-view').classList.remove('hidden');
+            
+            document.getElementById('user-name-display').innerText = user.displayName?.split(' ')[0] || 'Member';
+            document.getElementById('profile-name').innerText = user.displayName;
+            document.getElementById('profile-initial').innerText = user.displayName?.[0] || 'U';
+            document.getElementById('profile-id').innerText = `Member ID: #${user.uid.slice(0,6)}`;
+
+            renderClasses('home-classes-list');
+            renderClasses('booking-classes-list');
+            
+            if(db) {
+                const q = query(collection(db, 'artifacts', appId, 'users', user.uid, 'bookings'), orderBy('createdAt', 'desc'));
+                onSnapshot(q, (snap) => {
+                    const list = document.getElementById('bookings-list');
+                    list.innerHTML = '';
+                    if(snap.empty) {
+                        list.innerHTML = '<p class="text-zinc-500 text-sm italic">No bookings yet.</p>';
+                        return;
+                    }
+                    snap.forEach(doc => {
+                        const b = doc.data();
+                        list.insertAdjacentHTML('beforeend', `
+                            <div class="bg-zinc-900 rounded-2xl p-4 border border-zinc-800 flex justify-between items-center">
+                                <div>
+                                    <p class="font-bold text-white">${b.className}</p>
+                                    <p class="text-xs text-zinc-400">${b.date} • ${b.time}</p>
+                                </div>
+                                <span class="text-[10px] bg-zinc-800 px-2 py-1 rounded text-zinc-300 uppercase">Pending</span>
+                            </div>
+                        `);
+                    });
+                });
+            }
+            lucide.createIcons();
+        }
+
+        if(auth) {
+            onAuthStateChanged(auth, (user) => {
+                if(user) initApp(user);
+                else {
+                    document.getElementById('loading-screen').classList.add('hidden');
+                    document.getElementById('app-view').classList.add('hidden');
+                    document.getElementById('auth-view').classList.remove('hidden');
+                }
+            });
+        } else {
+             const mock = localStorage.getItem('mockUser');
+             if(mock) initApp(JSON.parse(mock));
+             else {
+                document.getElementById('loading-screen').classList.add('hidden');
+                document.getElementById('auth-view').classList.remove('hidden');
+             }
+        }
+    </script>
+</body>
+</html>
